@@ -56,40 +56,39 @@
 
 ## 快速开始
 
-### 环境要求
-- **macOS 13+**（Apple Silicon / Intel）
-- **Python 3.12+** 与 [`uv`](https://docs.astral.sh/uv/)（用于管理虚拟环境）
+### 方式一：直接下载 `.dmg` 安装（推荐，Apple Silicon / macOS 13+）
 
-### 1. 安装依赖
+1. 前往 [Releases](https://github.com/m1kasaz/anypath/releases/latest) 下载 `AnyPath-*-arm64.dmg`。
+2. 双击打开并将 **`AnyPath.app`** 拖进 `Applications` 文件夹。
+3. 首次打开若 macOS 提示“无法验证开发者”（开源项目未购买 Apple 公证证书），在终端执行一次即可放行：
+   ```bash
+   xattr -cr /Applications/AnyPath.app
+   open /Applications/AnyPath.app
+   ```
+
+### 方式二：从源码构建（Apple Silicon / Intel）
+
+- **环境要求**：macOS 13+、Python 3.12+、[`uv`](https://docs.astral.sh/uv/)
 
 ```bash
 git clone https://github.com/m1kasaz/anypath.git
 cd anypath
 uv sync
-```
-
-### 2. 编译并启动独立菜单栏 App
-
-```bash
-./build_app.sh
+./build_app.sh          # 编译本地开发版并安装到 /Applications/AnyPath.app
+# 或 ./build_dmg.sh     # 打包内置 Python 运行时的独立可分发 .dmg
 open /Applications/AnyPath.app
 ```
 
-`build_app.sh` 会编译一个原生 Mach-O 启动器并安装到 `/Applications/AnyPath.app`（`LSUIElement=true`，仅驻留菜单栏、不占 Dock 图标、无终端黑窗）。  
-如果只想临时从源码启动，也可以直接运行 `./start.sh`。
+临时开发调试也可以直接运行 `./start.sh`。
 
-### 3. 授予「辅助功能」权限（仅首次）
+### 授予权限
 
-首次启动时会弹出系统授权提示，或手动前往：
-
-> **系统设置 → 隐私与安全性 → 辅助功能** → 开启 **AnyPath**
-
-### 4. 开启浏览器元素拾取（可选）
-
-如果希望在浏览器里使用可视化元素点选和 CSS Selector / XPath 捕获（而非仅抓取 URL + 标题 + 选字），勾选一次浏览器菜单即可：
-
-- **Google Chrome**：`查看 → 开发者 → 允许 Apple 事件中的 JavaScript`（英文：`View → Developer → Allow JavaScript from Apple Events`）
-- **Safari**：`开发 → 允许来自 Apple 事件的 JavaScript`
+1. **「辅助功能」权限（必需，仅首次）**：
+   > **系统设置 → 隐私与安全性 → 辅助功能** → 开启 **AnyPath**
+2. **开启浏览器元素拾取（可选）**：
+   如果希望在浏览器里使用悬浮元素点选和 CSS Selector / XPath 捕获（而非仅抓取 URL + 标题 + 选字），勾选一次浏览器菜单即可：
+   - **Google Chrome**：`查看 → 开发者 → 允许 Apple 事件中的 JavaScript`（英文：`View → Developer → Allow JavaScript from Apple Events`）
+   - **Safari**：`开发 → 允许来自 Apple 事件的 JavaScript`
 
 ---
 
