@@ -66,6 +66,7 @@ from .path_resolver import (
     set_clipboard_plain_text,
 )
 from .vault_store import (
+    CAPTURE_DIR,
     HISTORY_FILE,
     IMAGE_EXTS,
     MEDIA_EXTS,
