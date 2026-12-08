@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Build & macOS artifacts
+dist/
+build/
+*.app/
+.DS_Store
+*.log

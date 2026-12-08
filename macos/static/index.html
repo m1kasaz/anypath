@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnyPath</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --accent-text: #0369a1;
+      --danger: #dc2626;
+      --code-bg: #f1f5f9;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-hover: #1e293b;
+        --border: #1f2937;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.14);
+        --accent-text: #7dd3fc;
+        --danger: #f87171;
+        --code-bg: #0f172a;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 14px 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #0f172a, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .btn-ghost.danger:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px 8px 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .tab:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .tab-count {
+      font-size: 11px;
+      opacity: 0.78;
+    }
+
+    .tip-bar {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+    }
+
+    .tip-bar b {
+      color: var(--accent-text);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      box-shadow: var(--shadow);
+      transition: border-color 120ms ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ref-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ico {
+      width: 13px;
+      height: 13px;
+      display: inline-block;
+      vertical-align: -2px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .expired-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--danger);
+      background: rgba(220, 38, 38, 0.1);
+      white-space: nowrap;
+    }
+
+    .card-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .card-excerpt {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--code-bg);
+      padding: 6px 8px;
+      border-radius: 7px;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .card-selector {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--accent-text);
+      background: var(--code-bg);
+      padding: 4px 7px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-thumb-wrap {
+      margin-bottom: 8px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      max-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+    }
+
+    .card-thumb {
+      max-width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .card-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--code-bg);
+      padding: 4px 7px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .act-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 120ms ease;
+    }
+
+    .act-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .act-btn.primary {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+
+    .act-btn.del:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 14px;
+      overflow: auto;
+      font-size: 12px;
+    }
+
+    .modal-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: var(--code-bg);
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .modal-img {
+      max-width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">/</div>
+        <h1>AnyPath</h1>
+        <span class="live-pill">
+          <span class="live-dot"></span>
+          <span id="hotkey-text">⌘2</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button class="btn-ghost" id="btn-refresh">刷新</button>
+        <button class="btn-ghost danger" id="btn-clear">清空</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      <input id="search-input" type="text" placeholder="搜索…" />
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="all">全部 <span class="tab-count" id="cnt-all">0</span></button>
+      <button class="tab" data-cat="web"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg>网页 <span class="tab-count" id="cnt-web">0</span></button>
+      <button class="tab" data-cat="image"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-7 7"/></svg>图片 <span class="tab-count" id="cnt-image">0</span></button>
+      <button class="tab" data-cat="media"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>媒体 <span class="tab-count" id="cnt-media">0</span></button>
+      <button class="tab" data-cat="text"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>文本 <span class="tab-count" id="cnt-text">0</span></button>
+      <button class="tab" data-cat="file"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>文件 <span class="tab-count" id="cnt-file">0</span></button>
+    </div>
+
+    <div class="tip-bar">
+      点「复制路径」粘贴纯文本路径，或在顶部菜单栏单击 / 直接拖出路径。
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modal-title">详情</span>
+        <button class="btn-ghost" id="modal-close">关闭</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SVG_ICONS = {
+      web: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg>',
+      image: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-7 7"/></svg>',
+      text: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+      file: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>',
+      media: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>'
+    };
+
+    const CAT_META = {
+      web: { icon: SVG_ICONS.web, label: "网页" },
+      image: { icon: SVG_ICONS.image, label: "图片" },
+      media: { icon: SVG_ICONS.media, label: "媒体" },
+      text: { icon: SVG_ICONS.text, label: "文本" },
+      file: { icon: SVG_ICONS.file, label: "文件" }
+    };
+
+    let activeCategory = "all";
+    let searchQuery = "";
+    let lastSignature = "";
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function fetchItems(force = false) {
+      const params = new URLSearchParams({ category: activeCategory, q: searchQuery });
+      try {
+        const resp = await fetch(`/api/items?${params.toString()}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        document.getElementById("hotkey-text").textContent = data.hotkey_label || "⌘2";
+        const counts = data.counts || {};
+        for (const k of ["all", "web", "image", "media", "text", "file"]) {
+          const el = document.getElementById(`cnt-${k}`);
+          if (el) el.textContent = String(counts[k] || 0);
+        }
+
+        const sig = JSON.stringify(data.items);
+        if (!force && sig === lastSignature) return;
+        lastSignature = sig;
+        renderList(data.items || [], data.hotkey_label || "⌘2");
+      } catch (_err) {
+        // transient network hiccup
+      }
+    }
+
+    function renderList(items, hotkeyLabel) {
+      const container = document.getElementById("list");
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="empty">
+            <div class="empty-title">还没有记录</div>
+            <div>按 <b>${escapeHtml(hotkeyLabel)}</b> 复制文件、图片、文本或网页位置。</div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = items.map((item) => {
+        const meta = item.is_media
+          ? { icon: SVG_ICONS.media, label: "音视频" }
+          : (CAT_META[item.category] || CAT_META.file);
+        const sizeBadge = item.size_human ? ` · ${escapeHtml(item.size_human)}` : "";
+        let previewHtml = "";
+
+        if (item.is_image) {
+          previewHtml += `
+            <div class="card-thumb-wrap" data-action="detail" data-id="${escapeHtml(item.id)}">
+              <img class="card-thumb" src="/api/media/${encodeURIComponent(item.id)}" loading="lazy" alt="${escapeHtml(item.title)}" />
+            </div>`;
+        }
+
+        if (item.category === "web") {
+          if (item.excerpt) {
+            previewHtml += `<div class="card-excerpt">${escapeHtml(item.excerpt)}</div>`;
+          }
+          if (item.selector) {
+            previewHtml += `<div class="card-selector" title="${escapeHtml(item.selector)}">${escapeHtml(item.selector)}</div>`;
+          }
+        } else if (item.category === "text" && item.excerpt) {
+          previewHtml += `<div class="card-excerpt">${escapeHtml(item.excerpt)}</div>`;
+        }
+
+        if (item.real_path && item.category !== "web") {
+          previewHtml += `<div class="card-path" title="${escapeHtml(item.real_path)}">${escapeHtml(item.real_path)}</div>`;
+        }
+
+        const safeHttpUrl =
+          item.url && /^https?:\/\//i.test(item.url) ? item.url : "";
+        const openWebBtn = safeHttpUrl
+          ? `<a class="act-btn" href="${escapeHtml(safeHttpUrl)}" target="_blank" rel="noreferrer">打开链接</a>`
+          : "";
+        const revealBtn = item.real_path && item.exists
+          ? `<button class="act-btn" data-action="reveal" data-id="${escapeHtml(item.id)}">在访达显示</button>`
+          : "";
+        const expiredBadge =
+          item.category !== "web" && item.real_path && item.exists === false
+            ? `<span class="expired-tag">已失效</span>`
+            : "";
+
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div class="card-badges">
+                <span class="ref-badge" title="点击复制 ${escapeHtml(item.ref)}" data-action="copy-ref" data-ref="${escapeHtml(item.ref)}">${escapeHtml(item.ref)}</span>
+                <span class="cat-tag">${meta.icon} ${meta.label}${sizeBadge}</span>
+                ${expiredBadge}
+              </div>
+              <span class="card-time">${escapeHtml(item.timestamp)}</span>
+            </div>
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            ${item.subtitle ? `<div class="card-sub">${escapeHtml(item.subtitle)}</div>` : ""}
+            ${previewHtml}
+            <div class="card-actions">
+              <button class="act-btn primary" data-action="copy-path" data-id="${escapeHtml(item.id)}">复制路径</button>
+              <button class="act-btn" data-action="detail" data-id="${escapeHtml(item.id)}">详情</button>
+              ${openWebBtn}
+              ${revealBtn}
+              <button class="act-btn del" data-action="delete" data-id="${escapeHtml(item.id)}">删除</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function openDetail(id) {
+      const resp = await fetch(`/api/item/${encodeURIComponent(id)}`);
+      if (!resp.ok) return;
+      const { item } = await resp.json();
+      document.getElementById("modal-title").textContent = `${item.ref} · ${item.title}`;
+      const body = document.getElementById("modal-body");
+      let html = "";
+      if (item.is_image) {
+        html += `<img class="modal-img" src="/api/media/${encodeURIComponent(item.id)}" alt="${escapeHtml(item.title)}" />`;
+      }
+      const metaLines = [];
+      if (item.real_path) metaLines.push(`Real Path: ${item.real_path}`);
+      if (item.short_path) metaLines.push(`Short Path: ${item.short_path}`);
+      if (item.size_human) metaLines.push(`Size: ${item.size_human}`);
+      if (item.url) metaLines.push(`URL: ${item.url}`);
+      if (item.selector) metaLines.push(`CSS Selector: ${item.selector}`);
+      if (item.xpath) metaLines.push(`XPath: ${item.xpath}`);
+      if (item.media_urls && item.media_urls.length) {
+        metaLines.push(`Media:\n${item.media_urls.join("\n")}`);
+      }
+      if (item.full_content) {
+        metaLines.push(`\n--- Content ---\n${item.full_content}`);
+      }
+      html += `<pre class="modal-pre">${escapeHtml(metaLines.join("\n"))}</pre>`;
+      body.innerHTML = html;
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    document.getElementById("list").addEventListener("click", async (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+      const id = target.dataset.id;
+
+      if (action === "copy-ref") {
+        const ref = target.dataset.ref;
+        await navigator.clipboard.writeText(ref).catch(() => {});
+        showToast(`已复制编号 ${ref}`);
+      } else if (action === "copy") {
+        await fetch(`/api/copy/${encodeURIComponent(id)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "auto" })
+        });
+        showToast("已重新复制到剪贴板");
+      } else if (action === "copy-path") {
+        await fetch(`/api/copy/${encodeURIComponent(id)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "path" })
+        });
+        showToast("已复制");
+      } else if (action === "detail") {
+        await openDetail(id);
+      } else if (action === "reveal") {
+        const r = await fetch(`/api/reveal/${encodeURIComponent(id)}`, { method: "POST" });
+        showToast(r.ok ? "已在访达打开" : "文件不存在");
+      } else if (action === "delete") {
+        await fetch(`/api/item/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showToast("已删除");
+        fetchItems(true);
+      }
+    });
+
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      fetchItems(true);
+    });
+
+    let searchTimer = null;
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => fetchItems(true), 120);
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", () => {
+      fetchItems(true);
+      showToast("已刷新");
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", async () => {
+      if (!confirm("确定清空所有记录？本地原文件不会受影响。")) return;
+      await fetch("/api/clear", { method: "POST" });
+      showToast("已清空");
+      fetchItems(true);
+    });
+
+    document.getElementById("modal-close").addEventListener("click", () => {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    });
+    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modal-backdrop") {
+        document.getElementById("modal-backdrop").classList.remove("open");
+      }
+    });
+
+    fetchItems(true);
+    setInterval(() => fetchItems(false), 1500);
+  </script>
+</body>
+</html>

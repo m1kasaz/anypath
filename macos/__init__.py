@@ -1,0 +1,1 @@
+"""AnyPath macOS daemon package."""
