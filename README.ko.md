@@ -30,12 +30,24 @@
 <div align="center">
   <img src="docs/media/demo.gif" alt="AnyPath 데모: 네이티브 메뉴 막대와 로컬 히스토리 패널" width="840" />
   <br />
-  <sub>메뉴 막대에서 원클릭 복사 및 드래그 꺼내기 → 내장 로컬 히스토리 패널 분류 검색 (<a href="docs/media/demo.mp4">HD MP4 영상 보기</a>)</sub>
+  <sub>메뉴 막대에서 원클릭 복사 및 드래그 꺼내기 → 내장 로컬 히스토리 패널 분류 검색 (<a href="docs/media/intro.mp4">4분 38초 전체 소개 영상 보기</a> · <a href="docs/media/demo.mp4">짧은 데모</a>)</sub>
 </div>
 
 ---
 
 ## 미리보기
+
+### 전체 소개 영상 (4분 38초 · 음성 해설 및 자막)
+
+<div align="center">
+  <a href="docs/media/intro.mp4">
+    <img src="docs/media/intro-poster.jpg" alt="AnyPath 전체 소개 영상 (4분 38초)" width="840" />
+  </a>
+  <br />
+  <sub>썸네일을 클릭해 전체 데모 보기: <a href="docs/media/intro.mp4"><code>docs/media/intro.mp4</code></a> (8.8 MB · Finder / VS Code 줄 번호 / 웹 요소 피커 / 채팅 문맥 캡처 실전 시연)</sub>
+</div>
+
+<br />
 
 <table>
   <tr>

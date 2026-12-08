@@ -30,12 +30,24 @@
 <div align="center">
   <img src="docs/media/demo.gif" alt="AnyPath demo: native menu bar and local history vault" width="840" />
   <br />
-  <sub>Instant recall &amp; drag-out from the menu bar → built-in local history viewer (<a href="docs/media/demo.mp4">Watch HD MP4</a>)</sub>
+  <sub>Instant recall &amp; drag-out from the menu bar → built-in local history viewer (<a href="docs/media/intro.mp4">Watch 4m38s Full Walkthrough</a> · <a href="docs/media/demo.mp4">Short Clip</a>)</sub>
 </div>
 
 ---
 
 ## Preview
+
+### Full Walkthrough Video (4m38s · Voiceover &amp; Chinese Subtitles)
+
+<div align="center">
+  <a href="docs/media/intro.mp4">
+    <img src="docs/media/intro-poster.jpg" alt="AnyPath Full Walkthrough Video (4m38s)" width="840" />
+  </a>
+  <br />
+  <sub>Click the cover to watch the full demo: <a href="docs/media/intro.mp4"><code>docs/media/intro.mp4</code></a> (8.8 MB · 1.1x pace · real-world walkthrough covering Finder, VS Code line anchors, browser element picker, and chat context capture)</sub>
+</div>
+
+<br />
 
 <table>
   <tr>

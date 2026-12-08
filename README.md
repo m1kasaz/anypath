@@ -30,12 +30,24 @@
 <div align="center">
   <img src="docs/media/demo.gif" alt="AnyPath 演示动图：原生菜单栏与本地历史面板" width="840" />
   <br />
-  <sub>菜单栏一键回溯与拖出路径 → 内置本地历史面板分类检索（<a href="docs/media/demo.mp4">观看高清 MP4 演示视频</a>）</sub>
+  <sub>菜单栏一键回溯与拖出路径 → 内置本地历史面板分类检索（<a href="docs/media/intro.mp4">观看 4 分 38 秒完整视频介绍</a> · <a href="docs/media/demo.mp4">短版演示</a>）</sub>
 </div>
 
 ---
 
 ## 效果预览
+
+### 完整介绍视频（4 分 38 秒 · 含语音讲解与字幕）
+
+<div align="center">
+  <a href="docs/media/intro.mp4">
+    <img src="docs/media/intro-poster.jpg" alt="AnyPath 完整介绍视频（4 分 38 秒，含语音讲解与字幕）" width="840" />
+  </a>
+  <br />
+  <sub>点击封面观看完整演示：<a href="docs/media/intro.mp4"><code>docs/media/intro.mp4</code></a>（1.1x 语速 · 中文字幕 · BGM · 8.8 MB，涵盖 Finder / VS Code 行号 / 网页拾取器 / QQ 聊天上下文等真实场景）</sub>
+</div>
+
+<br />
 
 <table>
   <tr>

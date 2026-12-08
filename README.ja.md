@@ -30,12 +30,24 @@
 <div align="center">
   <img src="docs/media/demo.gif" alt="AnyPath デモ：ネイティブメニューバーとローカル履歴パネル" width="840" />
   <br />
-  <sub>メニューバーからの即時コピー＆ドラッグ取り出し → 内蔵履歴パネルでの分類検索（<a href="docs/media/demo.mp4">HD MP4 デモを見る</a>）</sub>
+  <sub>メニューバーからの即時コピー＆ドラッグ取り出し → 内蔵履歴パネルでの分類検索（<a href="docs/media/intro.mp4">4分38秒の完全紹介動画を見る</a> · <a href="docs/media/demo.mp4">ショートデモ</a>）</sub>
 </div>
 
 ---
 
 ## プレビュー
+
+### 完全紹介動画（4分38秒・解説音声＆字幕付き）
+
+<div align="center">
+  <a href="docs/media/intro.mp4">
+    <img src="docs/media/intro-poster.jpg" alt="AnyPath 完全紹介動画（4分38秒）" width="840" />
+  </a>
+  <br />
+  <sub>サムネイルをクリックして視聴：<a href="docs/media/intro.mp4"><code>docs/media/intro.mp4</code></a>（8.8 MB・Finder / VS Code 行番号 / ブラウザ要素ピッカー / チャット文脈キャプチャの実演）</sub>
+</div>
+
+<br />
 
 <table>
   <tr>
