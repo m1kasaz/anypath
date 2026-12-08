@@ -12,6 +12,12 @@
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
   </p>
   <p>
+    <strong>简体中文</strong> ·
+    <a href="README.en.md">English</a> ·
+    <a href="README.ja.md">日本語</a> ·
+    <a href="README.ko.md">한국어</a>
+  </p>
+  <p>
     <a href="#效果预览">效果预览</a> ·
     <a href="#为什么做-anypath">为什么做</a> ·
     <a href="#支持场景">支持场景</a> ·
@@ -155,7 +161,8 @@ anypath/
 │   ├── launcher.c          # 嵌入式 libpython 原生 Mach-O 启动器
 │   └── make_icns.py        # AppIcon.icns 生成脚本
 ├── tests/                  # 单元测试与边界回归测试
-├── build_app.sh            # 构建并安装 /Applications/AnyPath.app
+├── build_app.sh            # 构建本地开发版 /Applications/AnyPath.app
+├── build_dmg.sh            # 打包内置 Python 运行时的独立可分发 .dmg
 └── start.sh                # 开发模式直接启动脚本
 ```
 
