@@ -16,12 +16,14 @@ from macos.path_resolver import (
     AxTextItem,
     extract_existing_file_uris_from_html,
     extract_existing_paths_from_blob,
+    find_chat_downloaded_file,
     find_line_range_in_file,
     format_file_with_lines,
     format_paths,
     is_direct_path_or_url_lines,
     normalize_file_uri,
     normalize_path_lines,
+    parse_chat_file_card_texts,
     save_captured_image_bytes,
     save_captured_text,
     save_web_capture,
@@ -221,6 +223,86 @@ class PathResolverTests(unittest.TestCase):
             self.assertIn("## Surrounding Context", content)
             self.assertIn("消息2：几点开始？", content)
             self.assertIn("消息4：收到，我会带上方案", content)
+
+    def test_parse_and_find_chat_file_card(self) -> None:
+        # 1. NTQQ split filename with thin space + 已下载
+        parsed = parse_chat_file_card_texts([
+            "Screenshot_2026-12-08-20-01-56-695_com.taobao.i",
+            "dl.jpg",
+            "15.55\u2009MB 已下载",
+        ])
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        names, bin_b, dec_b = parsed
+        self.assertEqual(names[0], "Screenshot_2026-12-08-20-01-56-695_com.taobao.idl.jpg")
+        self.assertGreater(bin_b or 0, 16_000_000)
+
+        # 2. Not-downloaded card must be ignored
+        self.assertIsNone(
+            parse_chat_file_card_texts(["archive.zip", "12.4 MB 未下载"])
+        )
+
+        # 3. Ordinary chat sentence mentioning MB must not be mistaken for a file card
+        self.assertIsNone(
+            parse_chat_file_card_texts(["这个视频有 15.5 MB 太大了", "demo.mp4"])
+        )
+
+        # 4. WeChat sender + filename + compact size
+        wx_parsed = parse_chat_file_card_texts(["产品经理", "架构设计方案.pdf", "2.5M"])
+        self.assertIsNotNone(wx_parsed)
+        assert wx_parsed is not None
+        self.assertIn("架构设计方案.pdf", wx_parsed[0])
+
+        # 5. Disk matching: exact, duplicate suffix (1), ellipsis, and minor stem truncation with matching size
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exact = root / "架构设计方案.pdf"
+            exact.write_bytes(b"x" * (2 * 1024 * 1024 + 512 * 1024))
+            hit_exact = find_chat_downloaded_file(
+                "com.tencent.xinWeChat",
+                "架构设计方案.pdf",
+                binary_bytes=wx_parsed[1],
+                decimal_bytes=wx_parsed[2],
+                search_roots=[(root, 1)],
+            )
+            self.assertEqual(hit_exact, str(exact))
+
+            # Duplicate download suffix: report(1).pdf
+            dup = root / "report(1).pdf"
+            dup.write_bytes(b"y" * 50_000)
+            hit_dup = find_chat_downloaded_file(
+                "com.tencent.qq",
+                "report.pdf",
+                binary_bytes=50_000,
+                decimal_bytes=50_000,
+                search_roots=[(root, 1)],
+            )
+            self.assertEqual(hit_dup, str(dup))
+
+            # Slight stem difference (idl vs id) when file size matches closely
+            long_img = root / "Screenshot_2026-12-08-20-01-56-695_com.taobao.id.jpg"
+            long_img.write_bytes(b"z" * 16_309_385)
+            # Decoy with similar prefix but completely different size must NOT beat real match
+            decoy = root / "Screenshot_2026-12-08-20-01-56-695_com.taobao.id2.jpg"
+            decoy.write_bytes(b"z" * 160_000)
+            hit_long = find_chat_downloaded_file(
+                "com.tencent.qq",
+                names[0],
+                binary_bytes=bin_b,
+                decimal_bytes=dec_b,
+                search_roots=[(root, 1)],
+            )
+            self.assertEqual(hit_long, str(long_img))
+
+            # Ellipsis middle truncation
+            hit_ellipsis = find_chat_downloaded_file(
+                "com.tencent.qq",
+                "Screenshot...id.jpg",
+                binary_bytes=bin_b,
+                decimal_bytes=dec_b,
+                search_roots=[(root, 1)],
+            )
+            self.assertEqual(hit_ellipsis, str(long_img))
 
 
 class HotkeyAndConfigTests(unittest.TestCase):

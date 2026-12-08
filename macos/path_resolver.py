@@ -8,7 +8,9 @@ import shlex
 import subprocess
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -27,6 +29,7 @@ from AppKit import (
 )
 from ApplicationServices import (
     AXUIElementCopyAttributeValue,
+    AXUIElementCopyElementAtPosition,
     AXUIElementCreateApplication,
     kAXChildrenAttribute,
     kAXDescriptionAttribute,
@@ -75,6 +78,37 @@ MEDIA_HANDLE_APPS: dict[str, str] = {
     "com.apple.QuickTimePlayerX": "QuickTime",
     "com.colliderli.iina": "IINA",
     "org.videolan.vlc": "VLC",
+}
+CHAT_FILE_CARD_APPS = {"com.tencent.qq", "com.tencent.xinWeChat"}
+CHAT_SIZE_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB|B|T|G|M|K)(?![a-zA-Z0-9])",
+    re.IGNORECASE,
+)
+CHAT_UNAVAILABLE_STATUS_RE = re.compile(
+    r"(?:未下载|已过期|已失效|已撤回|已清理|not\s+downloaded|expired)",
+    re.IGNORECASE,
+)
+CHAT_CARD_NOISE_RE = re.compile(
+    r"^(?:已下载|已发送|已接收|已查看|电脑端已保存|打开|在访达中显示|另存为|转发|下载|取消|sent|received|downloaded|open)$",
+    re.IGNORECASE,
+)
+FILENAME_EXT_RE = re.compile(r"\.[a-zA-Z][a-zA-Z0-9]{0,7}$")
+DUP_SUFFIX_RE = re.compile(r"(?:\s*\(\d+\)|_\d+|-\d+)$")
+EXT_EQUIV_GROUPS: dict[str, str] = {
+    ".jpeg": ".jpg",
+    ".tiff": ".tif",
+    ".html": ".htm",
+}
+SIZE_UNIT_POWERS: dict[str, int] = {
+    "b": 0,
+    "k": 1,
+    "kb": 1,
+    "m": 2,
+    "mb": 2,
+    "g": 3,
+    "gb": 3,
+    "t": 4,
+    "tb": 4,
 }
 EMBEDDED_PATH_RE = re.compile(
     r"(?:/Users/|/Volumes/|/tmp/|/var/|/private/var/)[^\x00-\x1f\"'<>|*?]{3,400}"
@@ -566,6 +600,344 @@ def _find_recent_chat_video(bundle_id: str, max_age_sec: float = 90.0) -> str | 
                     if newest is None or recent_ts > newest[0]:
                         newest = (recent_ts, full)
     return newest[1] if newest else None
+
+
+def _canonical_ext(filename: str) -> str:
+    ext = Path(filename).suffix.lower()
+    return EXT_EQUIV_GROUPS.get(ext, ext)
+
+
+def _parse_size_badge(text: str) -> tuple[int, int] | None:
+    """Parse a chat card size badge like '15.55 MB 已下载' into (binary_bytes, decimal_bytes)."""
+    clean = " ".join(text.split()).strip()
+    if not clean or len(clean) > 64:
+        return None
+    if FILENAME_EXT_RE.search(clean):
+        return None
+    match = CHAT_SIZE_RE.search(clean)
+    if not match:
+        return None
+    # Reject prose sentences that merely mention a number + unit (only size + optional short status allowed)
+    remainder = (clean[: match.start()] + " " + clean[match.end() :]).strip(" ·•|-/")
+    if remainder and not CHAT_CARD_NOISE_RE.match(remainder):
+        # Allow minor multi-word status tokens like "电脑端已保存 已下载"
+        parts = [p for p in remainder.split() if p]
+        if not all(CHAT_CARD_NOISE_RE.match(p) for p in parts):
+            return None
+    try:
+        value = float(match.group(1))
+    except ValueError:
+        return None
+    power = SIZE_UNIT_POWERS.get(match.group(2).lower())
+    if power is None:
+        return None
+    return (int(round(value * (1024**power))), int(round(value * (1000**power))))
+
+
+def parse_chat_file_card_texts(
+    texts: list[str],
+) -> tuple[list[str], int | None, int | None] | None:
+    """Extract (candidate_filenames, binary_bytes, decimal_bytes) from a QQ/WeChat file card."""
+    cleaned = [" ".join(str(t).split()).strip() for t in texts if str(t).strip()]
+    if not cleaned:
+        return None
+
+    size_pair: tuple[int, int] | None = None
+    name_parts: list[str] = []
+    for item in cleaned:
+        if CHAT_UNAVAILABLE_STATUS_RE.search(item):
+            return None
+        parsed_size = _parse_size_badge(item)
+        if parsed_size is not None:
+            if size_pair is None:
+                size_pair = parsed_size
+            continue
+        if CHAT_CARD_NOISE_RE.match(item):
+            continue
+        if any(pat.match(item) for pat in META_PATTERNS):
+            continue
+        name_parts.append(item)
+
+    if size_pair is None or not name_parts:
+        return None
+
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def _add_candidate(raw: str) -> None:
+        val = raw.strip()
+        if not val or val in seen or len(val) < 3 or len(val) > 255 or "\n" in val:
+            return
+        if not FILENAME_EXT_RE.search(val):
+            return
+        if not Path(val).stem.strip(".… "):
+            return
+        seen.add(val)
+        candidates.append(val)
+
+    # Prefer full joined name first (handles NTQQ middle-ellipsis splits like
+    # ['Screenshot_2026-12-08-20-01-56-695_com.taobao.i', 'dl.jpg']),
+    # then fallback to standalone filename tokens (handles sender-name + filename in WeChat).
+    if len(name_parts) >= 2:
+        for i in range(len(name_parts) - 1, 0, -1):
+            tail = name_parts[i]
+            if re.search(r"\.[a-zA-Z][a-zA-Z0-9]{1,7}$", tail):
+                _add_candidate("".join(name_parts[: i + 1]))
+                _add_candidate(name_parts[i - 1] + tail)
+                if len(Path(tail).stem.strip(".… ")) >= 3:
+                    _add_candidate(tail)
+    for part in reversed(name_parts):
+        if re.search(r"\.[a-zA-Z][a-zA-Z0-9]{1,7}$", part):
+            if not candidates or len(Path(part).stem.strip(".… ")) >= 3:
+                _add_candidate(part)
+    # Also allow 1-char extensions (e.g. main.c, util.h) when standalone
+    if not candidates:
+        for part in reversed(name_parts):
+            _add_candidate(part)
+        if len(name_parts) >= 2:
+            _add_candidate("".join(name_parts))
+
+    if not candidates:
+        return None
+    return (candidates, size_pair[0], size_pair[1])
+
+
+def _size_matches(
+    actual_bytes: int,
+    binary_bytes: int | None,
+    decimal_bytes: int | None,
+) -> bool:
+    for target in (binary_bytes, decimal_bytes):
+        if target is None:
+            continue
+        tol = max(2048, int(target * 0.03))
+        if abs(actual_bytes - target) <= tol:
+            return True
+    return False
+
+
+def _score_chat_filename(
+    candidate_name: str,
+    target_name: str,
+    *,
+    size_ok: bool,
+) -> int:
+    """Score how closely a disk filename matches a chat file card title (0 = reject)."""
+    cand_norm = unicodedata.normalize("NFC", candidate_name).strip().lower()
+    targ_norm = unicodedata.normalize("NFC", target_name).strip().lower()
+    if _canonical_ext(cand_norm) != _canonical_ext(targ_norm):
+        return 0
+    if cand_norm == targ_norm:
+        return 100
+
+    cand_stem = Path(cand_norm).stem
+    targ_stem = Path(targ_norm).stem
+    if DUP_SUFFIX_RE.sub("", cand_stem) == targ_stem:
+        return 92
+
+    # Middle-truncated ellipsis names like "Screenshot...dl.jpg" or "report…final.pdf"
+    ellipsis_sep = "..." if "..." in targ_norm else ("…" if "…" in targ_norm else "")
+    if ellipsis_sep:
+        prefix, _, suffix = targ_norm.partition(ellipsis_sep)
+        prefix = prefix.strip()
+        suffix = suffix.strip()
+        if cand_norm.startswith(prefix) and cand_norm.endswith(suffix):
+            if len(prefix) + len(suffix) >= 5 and (size_ok or len(prefix) >= 6):
+                return 88
+
+    # High stem similarity (handles minor truncation/normalization differences when size matches)
+    if size_ok and cand_stem and targ_stem:
+        ratio = SequenceMatcher(None, cand_stem, targ_stem).ratio()
+        common_prefix = len(os.path.commonprefix([cand_stem, targ_stem]))
+        if ratio >= 0.85 or (
+            len(targ_stem) >= 12 and common_prefix >= min(16, int(len(targ_stem) * 0.7))
+        ):
+            return 78
+
+    return 0
+
+
+def _chat_file_search_roots(bundle_id: str) -> list[tuple[Path, int]]:
+    """Return (directory, max_walk_depth) roots where QQ/WeChat store downloaded files."""
+    home = Path.home()
+    roots: list[tuple[Path, int]] = []
+    if bundle_id == "com.tencent.qq":
+        roots.append((home / "Downloads", 2))
+        roots.append((home / "Library" / "Containers" / "com.tencent.qq" / "Data" / "Downloads", 2))
+        qq_base = (
+            home
+            / "Library"
+            / "Containers"
+            / "com.tencent.qq"
+            / "Data"
+            / "Library"
+            / "Application Support"
+            / "QQ"
+        )
+        if qq_base.exists():
+            for p in qq_base.glob("nt_qq_*/nt_data/File"):
+                roots.append((p, 3))
+            for p in qq_base.glob("nt_qq_*/nt_data/Pic"):
+                roots.append((p, 3))
+    elif bundle_id == "com.tencent.xinWeChat":
+        wx_docs = (
+            home
+            / "Library"
+            / "Containers"
+            / "com.tencent.xinWeChat"
+            / "Data"
+            / "Documents"
+            / "xwechat_files"
+        )
+        if wx_docs.exists():
+            for p in wx_docs.glob("*/msg/file"):
+                roots.append((p, 2))
+        wx_legacy = (
+            home
+            / "Library"
+            / "Containers"
+            / "com.tencent.xinWeChat"
+            / "Data"
+            / "Library"
+            / "Application Support"
+            / "com.tencent.xinWeChat"
+        )
+        if wx_legacy.exists():
+            for p in wx_legacy.glob("*/*/Message/MessageTemp/*/File"):
+                roots.append((p, 2))
+        roots.append((home / "Downloads", 2))
+    return roots
+
+
+def find_chat_downloaded_file(
+    bundle_id: str,
+    filename: str,
+    binary_bytes: int | None = None,
+    decimal_bytes: int | None = None,
+    search_roots: list[tuple[Path, int]] | None = None,
+    timeout_sec: float = 0.35,
+) -> str | None:
+    """Locate the real local file on disk corresponding to a QQ/WeChat downloaded file card."""
+    target_ext = _canonical_ext(filename)
+    if not target_ext:
+        return None
+    roots = search_roots if search_roots is not None else _chat_file_search_roots(bundle_id)
+    if not roots:
+        return None
+
+    deadline = time.monotonic() + timeout_sec
+    best: tuple[int, int, float, str] | None = None  # (size_ok, score, mtime, path)
+    skip_dirs = {"thumb", "thumbtemp", ".git", "node_modules"}
+
+    for root, max_depth in roots:
+        if time.monotonic() >= deadline:
+            break
+        if not root.is_dir():
+            continue
+        root_str = str(root)
+        root_depth = root_str.rstrip(os.sep).count(os.sep)
+        for dirpath, dirnames, filenames in os.walk(root_str):
+            if time.monotonic() >= deadline:
+                break
+            cur_depth = dirpath.rstrip(os.sep).count(os.sep) - root_depth
+            if cur_depth >= max_depth:
+                dirnames[:] = []
+            else:
+                dirnames[:] = [
+                    d for d in dirnames if not d.startswith(".") and d.lower() not in skip_dirs
+                ]
+            for fname in filenames:
+                if fname.startswith("."):
+                    continue
+                if _canonical_ext(fname) != target_ext:
+                    continue
+                full = os.path.join(dirpath, fname)
+                try:
+                    st = os.stat(full)
+                except OSError:
+                    continue
+                has_size = binary_bytes is not None or decimal_bytes is not None
+                size_ok = _size_matches(st.st_size, binary_bytes, decimal_bytes) if has_size else False
+                score = _score_chat_filename(fname, filename, size_ok=size_ok)
+                if score <= 0:
+                    continue
+                if has_size and not size_ok and score < 88:
+                    continue
+                rank = (1 if size_ok else 0, score, st.st_mtime, full)
+                if best is None or rank[:3] > best[:3]:
+                    best = rank
+    return best[3] if best else None
+
+
+def _collect_small_card_texts(
+    root_el,
+    max_nodes: int = 40,
+    max_texts: int = 16,
+) -> list[str]:
+    """Collect ordered text labels inside a compact AX container (file card)."""
+    texts: list[str] = []
+    stack = [root_el]
+    visited = 0
+    while stack and visited < max_nodes and len(texts) < max_texts:
+        node = stack.pop()
+        visited += 1
+        for attr in (kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute):
+            err, val = AXUIElementCopyAttributeValue(node, attr, None)
+            if err == 0 and isinstance(val, str):
+                stripped = val.strip()
+                if stripped:
+                    texts.append(stripped)
+                    break
+        ec, children = AXUIElementCopyAttributeValue(node, kAXChildrenAttribute, None)
+        if ec == 0 and children:
+            for ch in reversed(children[:20]):
+                stack.append(ch)
+    return texts
+
+
+def get_hovered_chat_file_path(bundle_id: str, pid: int) -> str | None:
+    """Resolve a downloaded file card under the cursor in QQ / WeChat to its real disk path."""
+    if bundle_id not in CHAT_FILE_CARD_APPS or pid <= 0:
+        return None
+    try:
+        ev = Quartz.CGEventCreate(None)
+        if ev is None:
+            return None
+        pt = Quartz.CGEventGetLocation(ev)
+        app_ref = AXUIElementCreateApplication(pid)
+        err, hit_el = AXUIElementCopyElementAtPosition(
+            app_ref, float(pt.x), float(pt.y), None
+        )
+        if err != 0 or hit_el is None:
+            return None
+
+        cur = hit_el
+        for _ in range(5):
+            if cur is None:
+                break
+            texts = _collect_small_card_texts(cur, max_nodes=40, max_texts=16)
+            if len(texts) >= 16:
+                break
+            parsed = parse_chat_file_card_texts(texts)
+            if parsed is not None:
+                cand_names, bin_bytes, dec_bytes = parsed
+                for fname in cand_names:
+                    found = find_chat_downloaded_file(
+                        bundle_id,
+                        fname,
+                        binary_bytes=bin_bytes,
+                        decimal_bytes=dec_bytes,
+                    )
+                    if found:
+                        return found
+                return None
+            ep, parent = AXUIElementCopyAttributeValue(cur, kAXParentAttribute, None)
+            if ep != 0 or parent is None:
+                break
+            cur = parent
+    except Exception:
+        return None
+    return None
 
 
 def _is_anypath_capture_path(path: str) -> bool:
@@ -1384,7 +1756,19 @@ def resolve_local_paths(
         if fresh_res is not None:
             return fresh_res
 
-    # When Cmd+C produced nothing in QQ / WeChat / video players, inspect open media handles first.
+    # When Cmd+C produced nothing in QQ / WeChat, check if the cursor is over a downloaded file card.
+    chat_file = get_hovered_chat_file_path(bundle_id, pid)
+    if chat_file:
+        return ResolvedResult(
+            paths=[chat_file],
+            source="chat-file",
+            formatted_text=format_paths([chat_file], quote_spaces=quote_spaces),
+            display_label=os.path.basename(chat_file),
+            card_paths=[chat_file],
+            original_paths=[chat_file],
+        )
+
+    # Next: inspect open media handles for QQ / WeChat / video players.
     open_media = get_open_media_path_for_app(bundle_id)
     if open_media:
         return ResolvedResult(

@@ -97,6 +97,7 @@ MENU_ROW_HEIGHT = 24.0
 SOURCE_SYMBOLS = {
     "finder": "doc",
     "clipboard-file": "doc",
+    "chat-file": "doc",
     "clipboard-media-path": "photo",
     "captured-image": "photo",
     "captured-text": "doc.plaintext",
@@ -499,6 +500,7 @@ def _format_menu_timestamp(item: HistoryRecord) -> str:
 SOURCE_LABELS = {
     "finder": "访达",
     "clipboard-file": "文件",
+    "chat-file": "文件",
     "clipboard-media-path": "图片",
     "captured-image": "图片",
     "captured-text": "文本",
