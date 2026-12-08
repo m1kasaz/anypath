@@ -12,6 +12,7 @@
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
   </p>
   <p>
+    <a href="#效果预览">效果预览</a> ·
     <a href="#为什么做-anypath">为什么做</a> ·
     <a href="#支持场景">支持场景</a> ·
     <a href="#快速开始">快速开始</a> ·
@@ -19,6 +20,31 @@
     <a href="#权限与已知边界">权限与边界</a>
   </p>
 </div>
+
+<div align="center">
+  <img src="docs/media/demo.gif" alt="AnyPath 演示动图：原生菜单栏与本地历史面板" width="840" />
+  <br />
+  <sub>菜单栏一键回溯与拖出路径 → 内置本地历史面板分类检索（<a href="docs/media/demo.mp4">观看高清 MP4 演示视频</a>）</sub>
+</div>
+
+---
+
+## 效果预览
+
+<table>
+  <tr>
+    <td width="46%" align="center" valign="top">
+      <img src="docs/media/menubar.png" alt="AnyPath macOS 原生菜单栏" width="100%" />
+      <br />
+      <sub><strong>原生菜单栏</strong>：编号 → SF Symbol 图标 → 标题 → 贴边年月日（支持单击复制 / 按住拖出）</sub>
+    </td>
+    <td width="54%" align="center" valign="top">
+      <img src="docs/media/vault-ui.png" alt="AnyPath 内置历史面板" width="100%" />
+      <br />
+      <sub><strong>内置历史面板（<code>http://127.0.0.1:17321/</code>）</strong>：按 网页 / 图片 / 媒体 / 文本 / 文件 分类检索与一键复制</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
