@@ -5,6 +5,7 @@
     <strong>一个快捷键（<code>⌘ + 2</code>），把 macOS 上任意文件、代码行、桌面选字和网页元素变成 AI 能直接读懂的纯文本路径。</strong>
   </p>
   <p>
+    <a href="https://github.com/m1kasaz/anypath/releases/latest"><img src="https://img.shields.io/github/v/release/m1kasaz/anypath?label=Release&color=10b981" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13+" />
     <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+" />
     <img src="https://img.shields.io/badge/Zero_Plugin-Standalone_App-10b981" alt="Standalone App" />
@@ -21,7 +22,7 @@
     <a href="#效果预览">效果预览</a> ·
     <a href="#为什么做-anypath">为什么做</a> ·
     <a href="#支持场景">支持场景</a> ·
-    <a href="#快速开始">快速开始</a> ·
+    <a href="#下载与安装">下载与安装</a> ·
     <a href="#工作原理">工作原理</a> ·
     <a href="#权限与已知边界">权限与边界</a>
   </p>
@@ -98,21 +99,28 @@
 
 ---
 
-## 快速开始
+## 下载与安装
 
-> **Windows 用户？** 社区开发者 [@Schemingboy](https://github.com/Schemingboy) 基于 MIT 协议独立维护了原生 Windows 10/11 移植版（C# / .NET 8 / WPF）：[Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows)（第三方社区维护，与本仓库独立）。
+### 直接下载 Release 安装包（推荐）
 
-### 方式一：直接下载 `.dmg` 安装（推荐，Apple Silicon / macOS 13+）
+前往 [**GitHub Releases**](https://github.com/m1kasaz/anypath/releases/latest) 或直接点击下方直链下载：
 
-1. 前往 [Releases](https://github.com/m1kasaz/anypath/releases/latest) 下载 `AnyPath-*-arm64.dmg`。
-2. 双击打开并将 **`AnyPath.app`** 拖进 `Applications` 文件夹。
-3. 首次打开若 macOS 提示“无法验证开发者”（开源项目未购买 Apple 公证证书），在终端执行一次即可放行：
+| 平台 | 下载包 / 入口 | 说明 |
+| --- | --- | --- |
+| **macOS · Apple Silicon**（M1 / M2 / M3 / M4，macOS 13+） | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg)（`21 MB`） | 内置 Python 运行时，开箱即用，零依赖 |
+| **macOS · Intel**（macOS 13+） | 见下方 [从源码构建](#从源码构建apple-silicon--intel) | 暂未预构建 x86_64 `.dmg`，可本地一键打包 |
+| **Windows 10 / 11**（x64） | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | 社区开发者 [@Schemingboy](https://github.com/Schemingboy) 基于 MIT 独立维护的 C# / .NET 8 / WPF 原生移植版 |
+
+**安装步骤（macOS `.dmg`）：**
+
+1. 下载并双击打开 **`AnyPath-0.1.0-arm64.dmg`**，将 **`AnyPath.app`** 拖进 `Applications` 文件夹。
+2. 首次打开若 macOS 提示“无法验证开发者”（开源项目未购买 Apple 公证证书），在终端执行一次即可放行：
    ```bash
    xattr -cr /Applications/AnyPath.app
    open /Applications/AnyPath.app
    ```
 
-### 方式二：从源码构建（Apple Silicon / Intel）
+### 从源码构建（Apple Silicon / Intel）
 
 - **环境要求**：macOS 13+、Python 3.12+、[`uv`](https://docs.astral.sh/uv/)
 

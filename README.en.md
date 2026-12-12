@@ -5,6 +5,7 @@
     <strong>One macOS shortcut (<code>⌘ + 2</code>) to turn any file, code line, desktop selection, or webpage element into a clean plain-text path for AI tools.</strong>
   </p>
   <p>
+    <a href="https://github.com/m1kasaz/anypath/releases/latest"><img src="https://img.shields.io/github/v/release/m1kasaz/anypath?label=Release&color=10b981" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13+" />
     <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+" />
     <img src="https://img.shields.io/badge/Zero_Plugin-Standalone_App-10b981" alt="Standalone App" />
@@ -21,7 +22,7 @@
     <a href="#preview">Preview</a> ·
     <a href="#why-anypath">Why AnyPath</a> ·
     <a href="#supported-apps">Supported Apps</a> ·
-    <a href="#quick-start">Quick Start</a> ·
+    <a href="#download--install">Download &amp; Install</a> ·
     <a href="#how-it-works">How It Works</a> ·
     <a href="#privacy-permissions--known-limits">Permissions &amp; Limits</a>
   </p>
@@ -98,21 +99,28 @@ When feeding context to AI assistants (Antigravity, Claude Code, Cursor, Codex, 
 
 ---
 
-## Quick Start
+## Download &amp; Install
 
-> **Using Windows?** [@Schemingboy](https://github.com/Schemingboy) maintains an independent native Windows 10/11 community port (C# / .NET 8 / WPF, MIT): [Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows) (community-maintained, not officially affiliated).
+### Download Release Package (Recommended)
 
-### Option 1: Download `.dmg` (Recommended · Apple Silicon, macOS 13+)
+Grab the latest build from [**GitHub Releases**](https://github.com/m1kasaz/anypath/releases/latest) or download directly below:
 
-1. Download `AnyPath-*-arm64.dmg` from [Releases](https://github.com/m1kasaz/anypath/releases/latest).
-2. Open the `.dmg` and drag **`AnyPath.app`** into `Applications`.
-3. Because this open-source app is ad-hoc signed (not Apple-notarized), clear the quarantine flag once on first launch:
+| Platform | Package / Link | Notes |
+| --- | --- | --- |
+| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg) (`21 MB`) | Self-contained bundle with embedded Python runtime |
+| **macOS · Intel** (macOS 13+) | See [Build from Source](#build-from-source-apple-silicon--intel) below | Build locally in one command |
+| **Windows 10 / 11** (x64) | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | Independent native C# / .NET 8 / WPF community port by [@Schemingboy](https://github.com/Schemingboy) (MIT) |
+
+**Install steps (macOS `.dmg`):**
+
+1. Download and open **`AnyPath-0.1.0-arm64.dmg`**, then drag **`AnyPath.app`** into `Applications`.
+2. Because this open-source app is ad-hoc signed (not Apple-notarized), clear the quarantine flag once on first launch:
    ```bash
    xattr -cr /Applications/AnyPath.app
    open /Applications/AnyPath.app
    ```
 
-### Option 2: Build from Source (Apple Silicon &amp; Intel)
+### Build from Source (Apple Silicon &amp; Intel)
 
 - **Requirements**: macOS 13+, Python 3.12+, [`uv`](https://docs.astral.sh/uv/)
 

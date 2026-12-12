@@ -5,6 +5,7 @@
     <strong>단축키 하나(<code>⌘ + 2</code>)로 macOS의 모든 파일, 코드 줄 번호, 화면 선택 텍스트, 웹 요소를 AI가 바로 읽을 수 있는 순수 텍스트 경로로 복사합니다.</strong>
   </p>
   <p>
+    <a href="https://github.com/m1kasaz/anypath/releases/latest"><img src="https://img.shields.io/github/v/release/m1kasaz/anypath?label=Release&color=10b981" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13+" />
     <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+" />
     <img src="https://img.shields.io/badge/Zero_Plugin-Standalone_App-10b981" alt="Standalone App" />
@@ -21,7 +22,7 @@
     <a href="#미리보기">미리보기</a> ·
     <a href="#왜-anypath인가">문제와 해결</a> ·
     <a href="#지원-앱">지원 앱</a> ·
-    <a href="#빠른-시작">빠른 시작</a> ·
+    <a href="#다운로드-및-설치">다운로드 및 설치</a> ·
     <a href="#동작-원리">동작 원리</a> ·
     <a href="#개인정보-권한-및-알려진-한계">권한 및 한계</a>
   </p>
@@ -98,21 +99,28 @@ Antigravity, Claude Code, Cursor, Codex 같은 AI 도구에 컨텍스트를 넘�
 
 ---
 
-## 빠른 시작
+## 다운로드 및 설치
 
-> **Windows 사용자이신가요?** [@Schemingboy](https://github.com/Schemingboy)님이 MIT 라이선스로 독립 개발·유지보수하는 네이티브 Windows 10/11 커뮤니티 포트(C# / .NET 8 / WPF)가 있습니다: [Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows) (커뮤니티 독립 유지보수 버전).
+### Release 패키지 직접 다운로드 (권장)
 
-### 방법 1: `.dmg` 다운로드 설치 (권장 · Apple Silicon / macOS 13+)
+[**GitHub Releases**](https://github.com/m1kasaz/anypath/releases/latest) 또는 아래 직링크에서 바로 받을 수 있습니다:
 
-1. [Releases](https://github.com/m1kasaz/anypath/releases/latest)에서 `AnyPath-*-arm64.dmg`를 다운로드합니다.
-2. `.dmg`를 열어 **`AnyPath.app`**을 `Applications` 폴더로 드래그합니다.
-3. 오픈소스 ad-hoc 서명(Apple 공증 미적용)이므로 처음 실행 시 차단되면 터미널에서 한 번만 실행해 주세요:
+| 플랫폼 | 패키지 / 링크 | 비고 |
+| --- | --- | --- |
+| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg) (`21 MB`) | Python 런타임 내장, 추가 설치 없이 바로 실행 |
+| **macOS · Intel** (macOS 13+) | 아래 [소스에서 직접 빌드](#소스에서-직접-빌드-apple-silicon--intel) 참고 | 로컬에서 한 번에 빌드 가능 |
+| **Windows 10 / 11** (x64) | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | [@Schemingboy](https://github.com/Schemingboy)님이 독립 유지보수하는 C# / .NET 8 / WPF 커뮤니티 포트 (MIT) |
+
+**설치 방법 (macOS `.dmg`):**
+
+1. **`AnyPath-0.1.0-arm64.dmg`**를 열어 **`AnyPath.app`**을 `Applications` 폴더로 드래그합니다.
+2. 오픈소스 ad-hoc 서명(Apple 공증 미적용)이므로 처음 실행 시 차단되면 터미널에서 한 번만 실행해 주세요:
    ```bash
    xattr -cr /Applications/AnyPath.app
    open /Applications/AnyPath.app
    ```
 
-### 방법 2: 소스에서 직접 빌드 (Apple Silicon / Intel)
+### 소스에서 직접 빌드 (Apple Silicon / Intel)
 
 - **요구 사항**: macOS 13+, Python 3.12+, [`uv`](https://docs.astral.sh/uv/)
 

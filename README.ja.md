@@ -5,6 +5,7 @@
     <strong>ショートカットひとつ（<code>⌘ + 2</code>）で、macOS 上のファイル・コード行・選択テキスト・Web 要素を AI がそのまま読めるプレーンテキストパスに変換。</strong>
   </p>
   <p>
+    <a href="https://github.com/m1kasaz/anypath/releases/latest"><img src="https://img.shields.io/github/v/release/m1kasaz/anypath?label=Release&color=10b981" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white" alt="macOS 13+" />
     <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+" />
     <img src="https://img.shields.io/badge/Zero_Plugin-Standalone_App-10b981" alt="Standalone App" />
@@ -21,7 +22,7 @@
     <a href="#プレビュー">プレビュー</a> ·
     <a href="#なぜ-anypath-か">課題と解決</a> ·
     <a href="#対応アプリ">対応アプリ</a> ·
-    <a href="#クイックスタート">クイックスタート</a> ·
+    <a href="#ダウンロードとインストール">ダウンロードとインストール</a> ·
     <a href="#仕組み">仕組み</a> ·
     <a href="#プライバシー権限既知の制限">権限と制限</a>
   </p>
@@ -98,21 +99,28 @@ Antigravity・Claude Code・Cursor・Codex などの AI ツールにコンテキ
 
 ---
 
-## クイックスタート
+## ダウンロードとインストール
 
-> **Windows ユーザーの方へ**：[@Schemingboy](https://github.com/Schemingboy) 氏による独立した Windows 10/11 ネイティブ移植版（C# / .NET 8 / WPF・MIT）が公開されています：[Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows)（コミュニティによる独立メンテナンス版）。
+### Release パッケージをダウンロード（推奨）
 
-### 方法 1：`.dmg` をダウンロード（推奨・Apple Silicon / macOS 13+）
+[**GitHub Releases**](https://github.com/m1kasaz/anypath/releases/latest) または下の直リンクからダウンロードできます：
 
-1. [Releases](https://github.com/m1kasaz/anypath/releases/latest) から `AnyPath-*-arm64.dmg` をダウンロード。
-2. マウントして **`AnyPath.app`** を `Applications` フォルダへドラッグ。
-3. オープンソースの ad-hoc 署名（Apple 公証なし）のため、初回起動時にブロックされた場合はターミナルで 1 回だけ実行してください：
+| プラットフォーム | パッケージ / リンク | 備考 |
+| --- | --- | --- |
+| **macOS · Apple Silicon**（M1–M4・macOS 13+） | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg)（`21 MB`） | Python ランタイム同梱・依存なしで即起動 |
+| **macOS · Intel**（macOS 13+） | 下の [ソースからビルド](#ソースからビルドapple-silicon--intel) を参照 | ローカルで簡単にビルド可能 |
+| **Windows 10 / 11**（x64） | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | [@Schemingboy](https://github.com/Schemingboy) 氏による独立した C# / .NET 8 / WPF コミュニティ移植版（MIT） |
+
+**インストール手順（macOS `.dmg`）：**
+
+1. **`AnyPath-0.1.0-arm64.dmg`** を開いて **`AnyPath.app`** を `Applications` フォルダへドラッグ。
+2. オープンソースの ad-hoc 署名（Apple 公証なし）のため、初回起動時にブロックされた場合はターミナルで 1 回だけ実行してください：
    ```bash
    xattr -cr /Applications/AnyPath.app
    open /Applications/AnyPath.app
    ```
 
-### 方法 2：ソースからビルド（Apple Silicon / Intel）
+### ソースからビルド（Apple Silicon / Intel）
 
 - **要件**：macOS 13+、Python 3.12+、[`uv`](https://docs.astral.sh/uv/)
 
