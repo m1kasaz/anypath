@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://m1kasaz.github.io/anypath/sitemap.xml
