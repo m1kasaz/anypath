@@ -100,6 +100,8 @@
 
 ## 快速开始
 
+> **Windows 用户？** 社区开发者 [@Schemingboy](https://github.com/Schemingboy) 基于 MIT 协议独立维护了原生 Windows 10/11 移植版（C# / .NET 8 / WPF）：[Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows)（第三方社区维护，与本仓库独立）。
+
 ### 方式一：直接下载 `.dmg` 安装（推荐，Apple Silicon / macOS 13+）
 
 1. 前往 [Releases](https://github.com/m1kasaz/anypath/releases/latest) 下载 `AnyPath-*-arm64.dmg`。

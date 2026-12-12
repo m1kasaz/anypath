@@ -100,6 +100,8 @@ Antigravity, Claude Code, Cursor, Codex 같은 AI 도구에 컨텍스트를 넘�
 
 ## 빠른 시작
 
+> **Windows 사용자이신가요?** [@Schemingboy](https://github.com/Schemingboy)님이 MIT 라이선스로 독립 개발·유지보수하는 네이티브 Windows 10/11 커뮤니티 포트(C# / .NET 8 / WPF)가 있습니다: [Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows) (커뮤니티 독립 유지보수 버전).
+
 ### 방법 1: `.dmg` 다운로드 설치 (권장 · Apple Silicon / macOS 13+)
 
 1. [Releases](https://github.com/m1kasaz/anypath/releases/latest)에서 `AnyPath-*-arm64.dmg`를 다운로드합니다.

@@ -100,6 +100,8 @@ When feeding context to AI assistants (Antigravity, Claude Code, Cursor, Codex, 
 
 ## Quick Start
 
+> **Using Windows?** [@Schemingboy](https://github.com/Schemingboy) maintains an independent native Windows 10/11 community port (C# / .NET 8 / WPF, MIT): [Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows) (community-maintained, not officially affiliated).
+
 ### Option 1: Download `.dmg` (Recommended · Apple Silicon, macOS 13+)
 
 1. Download `AnyPath-*-arm64.dmg` from [Releases](https://github.com/m1kasaz/anypath/releases/latest).

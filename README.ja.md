@@ -100,6 +100,8 @@ Antigravity・Claude Code・Cursor・Codex などの AI ツールにコンテキ
 
 ## クイックスタート
 
+> **Windows ユーザーの方へ**：[@Schemingboy](https://github.com/Schemingboy) 氏による独立した Windows 10/11 ネイティブ移植版（C# / .NET 8 / WPF・MIT）が公開されています：[Schemingboy/anypath-windows](https://github.com/Schemingboy/anypath-windows)（コミュニティによる独立メンテナンス版）。
+
 ### 方法 1：`.dmg` をダウンロード（推奨・Apple Silicon / macOS 13+）
 
 1. [Releases](https://github.com/m1kasaz/anypath/releases/latest) から `AnyPath-*-arm64.dmg` をダウンロード。
