@@ -61,6 +61,7 @@ from .local_bridge import LocalBridgeServer
 from .path_resolver import (
     get_clipboard_plain_text,
     get_frontmost_app,
+    is_file_dialog_active,
     resolve_local_paths,
     save_web_capture,
     set_clipboard_plain_text,
@@ -96,6 +97,7 @@ MENU_ROW_HEIGHT = 24.0
 
 SOURCE_SYMBOLS = {
     "finder": "doc",
+    "file-dialog": "doc",
     "clipboard-file": "doc",
     "chat-file": "doc",
     "clipboard-media-path": "photo",
@@ -499,6 +501,7 @@ def _format_menu_timestamp(item: HistoryRecord) -> str:
 
 SOURCE_LABELS = {
     "finder": "访达",
+    "file-dialog": "文件",
     "clipboard-file": "文件",
     "chat-file": "文件",
     "clipboard-media-path": "图片",
@@ -842,7 +845,7 @@ class AnyPathMenuApp(rumps.App):
 
     def _handle_hotkey_locked(self) -> None:
         bundle_id, pid = get_frontmost_app()
-        if is_supported_browser(bundle_id):
+        if is_supported_browser(bundle_id) and not is_file_dialog_active(pid):
             bridge_url = f"http://{self.config.bridge_host}:{self.config.bridge_port}/capture"
             outcome = trigger_browser_capture(
                 bundle_id=bundle_id,
