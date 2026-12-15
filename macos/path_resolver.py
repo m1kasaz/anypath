@@ -36,9 +36,13 @@ from ApplicationServices import (
     kAXDocumentAttribute,
     kAXFocusedUIElementAttribute,
     kAXFocusedWindowAttribute,
+    kAXIdentifierAttribute,
     kAXParentAttribute,
     kAXRoleAttribute,
+    kAXSelectedChildrenAttribute,
+    kAXSelectedRowsAttribute,
     kAXTitleAttribute,
+    kAXURLAttribute,
     kAXValueAttribute,
 )
 
@@ -1062,6 +1066,188 @@ def get_active_window_document_path(pid: int) -> str | None:
     return doc_path
 
 
+FILE_DIALOG_IDENTIFIERS = {"open-panel", "save-panel"}
+
+
+def resolve_ax_url_to_path(raw_url: object) -> str | None:
+    """Resolve an AXURL (including macOS file:///.file/id=... NSURLs) to an existing POSIX path."""
+    if raw_url is None:
+        return None
+    path: str | None = None
+    if hasattr(raw_url, "filePathURL"):
+        try:
+            fp = raw_url.filePathURL()
+            if fp is not None and fp.path():
+                path = str(fp.path())
+        except Exception:
+            path = None
+    if not path:
+        text = str(raw_url).strip()
+        if text.startswith("file:///.file/"):
+            try:
+                ns_url = NSURL.URLWithString_(text)
+                fp = ns_url.filePathURL() if ns_url is not None else None
+                if fp is not None and fp.path():
+                    path = str(fp.path())
+            except Exception:
+                path = None
+        elif text.startswith("file://"):
+            path = normalize_file_uri(text)
+    if path and os.path.exists(path):
+        return path
+    return None
+
+
+def _get_active_file_dialog_window(pid: int):
+    """Return the focused AXSheet/AXDialog if a macOS Open/Save file panel is active."""
+    if pid <= 0:
+        return None
+    try:
+        app_ref = AXUIElementCreateApplication(pid)
+        err, win = AXUIElementCopyAttributeValue(app_ref, kAXFocusedWindowAttribute, None)
+        if err != 0 or win is None:
+            return None
+        _, role = AXUIElementCopyAttributeValue(win, kAXRoleAttribute, None)
+        _, ident = AXUIElementCopyAttributeValue(win, kAXIdentifierAttribute, None)
+        ident_str = str(ident or "").lower()
+        if ident_str in FILE_DIALOG_IDENTIFIERS:
+            return win
+        if str(role or "") in ("AXSheet", "AXDialog"):
+            # Confirm sheet/dialog contains a file browser or standard Open/Save panel marker
+            stack = [win]
+            visited = 0
+            while stack and visited < 80:
+                node = stack.pop()
+                visited += 1
+                _, nid = AXUIElementCopyAttributeValue(node, kAXIdentifierAttribute, None)
+                if str(nid or "").lower() in ("open-panel", "save-panel", "columnview", "where popup"):
+                    return win
+                _, nr = AXUIElementCopyAttributeValue(node, kAXRoleAttribute, None)
+                if str(nr or "") == "AXBrowser":
+                    return win
+                ec, ch = AXUIElementCopyAttributeValue(node, kAXChildrenAttribute, None)
+                if ec == 0 and ch:
+                    for c in reversed(ch[:25]):
+                        stack.append(c)
+    except Exception:
+        return None
+    return None
+
+
+def is_file_dialog_active(pid: int) -> bool:
+    """Return True when the frontmost app has an active macOS Open/Save file panel."""
+    return _get_active_file_dialog_window(pid) is not None
+
+
+def _extract_ax_urls_from_element(el, max_depth: int = 3) -> list[str]:
+    """Collect resolved existing POSIX paths from an AX item or its immediate children."""
+    found: list[str] = []
+    seen: set[str] = set()
+    stack = [(el, 0)]
+    while stack:
+        node, depth = stack.pop()
+        eu, raw_url = AXUIElementCopyAttributeValue(node, kAXURLAttribute, None)
+        if eu == 0 and raw_url is not None:
+            resolved = resolve_ax_url_to_path(raw_url)
+            if resolved and resolved not in seen:
+                seen.add(resolved)
+                found.append(resolved)
+                continue
+        if depth < max_depth:
+            ec, children = AXUIElementCopyAttributeValue(node, kAXChildrenAttribute, None)
+            if ec == 0 and children:
+                for ch in reversed(children[:12]):
+                    stack.append((ch, depth + 1))
+    return found
+
+
+def _extract_selected_paths_from_container(container) -> list[str]:
+    """Extract resolved file paths from AXSelectedChildren or AXSelectedRows of a view."""
+    paths: list[str] = []
+    seen: set[str] = set()
+    for attr in (kAXSelectedChildrenAttribute, kAXSelectedRowsAttribute):
+        err, items = AXUIElementCopyAttributeValue(container, attr, None)
+        if err != 0 or not items:
+            continue
+        for item in items[:50]:
+            for p in _extract_ax_urls_from_element(item, max_depth=3):
+                if p not in seen:
+                    seen.add(p)
+                    paths.append(p)
+        if paths:
+            return paths
+    return paths
+
+
+def get_file_dialog_selected_paths(pid: int) -> list[str]:
+    """Read selected file/folder POSIX paths from an active macOS NSOpenPanel / NSSavePanel."""
+    dialog = _get_active_file_dialog_window(pid)
+    if dialog is None:
+        return []
+
+    try:
+        app_ref = AXUIElementCreateApplication(pid)
+        # 1. Fastest & most accurate: inspect the currently focused list/outline/table in the dialog.
+        ef, focused = AXUIElementCopyAttributeValue(app_ref, kAXFocusedUIElementAttribute, None)
+        if ef == 0 and focused is not None:
+            direct = _extract_selected_paths_from_container(focused)
+            if direct:
+                return direct
+            # Check if focus itself is on a file row/cell/text field with AXURL
+            focused_urls = _extract_ax_urls_from_element(focused, max_depth=2)
+            if focused_urls:
+                return focused_urls
+
+        # 2. Fallback: walk the dialog to inspect AXBrowser columns (rightmost selected column wins)
+        # or list/icon views (skipping sidebar outlines whose rows have no AXURL).
+        browsers: list[object] = []
+        fallback_views: list[object] = []
+        stack = [dialog]
+        visited = 0
+        while stack and visited < 300:
+            node = stack.pop()
+            visited += 1
+            _, role = AXUIElementCopyAttributeValue(node, kAXRoleAttribute, None)
+            r_str = str(role or "")
+            if r_str == "AXBrowser":
+                browsers.append(node)
+            elif r_str in ("AXList", "AXOutline", "AXTable"):
+                fallback_views.append(node)
+            ec, children = AXUIElementCopyAttributeValue(node, kAXChildrenAttribute, None)
+            if ec == 0 and children:
+                for ch in reversed(children[:40]):
+                    stack.append(ch)
+
+        # In Column View (AXBrowser), columns go left-to-right; the rightmost column with a selection
+        # is the actual deepest selected file or folder.
+        for browser in browsers:
+            ec, cols = AXUIElementCopyAttributeValue(browser, "AXColumns", None)
+            if ec != 0 or not cols:
+                continue
+            for col in reversed(cols):
+                col_stack = [col]
+                col_visited = 0
+                while col_stack and col_visited < 40:
+                    cn = col_stack.pop()
+                    col_visited += 1
+                    col_paths = _extract_selected_paths_from_container(cn)
+                    if col_paths:
+                        return col_paths
+                    ecc, cch = AXUIElementCopyAttributeValue(cn, kAXChildrenAttribute, None)
+                    if ecc == 0 and cch:
+                        for c in reversed(cch[:20]):
+                            col_stack.append(c)
+
+        # List / Icon view fallback
+        for view in reversed(fallback_views):
+            view_paths = _extract_selected_paths_from_container(view)
+            if view_paths:
+                return view_paths
+    except Exception:
+        return []
+    return []
+
+
 def find_line_range_in_file(file_path: str, snippet: str, max_file_bytes: int = 2 * 1024 * 1024) -> tuple[int, int] | None:
     """Locate a selected code/text snippet inside a local UTF-8 file and return 1-based (start, end) lines."""
     if not file_path or not snippet or not os.path.isfile(file_path):
@@ -1737,6 +1923,25 @@ def resolve_local_paths(
                 card_paths=finder_paths,
                 original_paths=finder_paths,
             )
+
+    # If a native macOS Open/Save file dialog (NSOpenPanel / NSSavePanel) is active on top of
+    # any app (including Chrome/Safari/VS Code), resolve the selected file/folder paths directly.
+    dialog_paths = get_file_dialog_selected_paths(pid)
+    if dialog_paths:
+        formatted = format_paths(dialog_paths, quote_spaces=quote_spaces)
+        orig_name = (
+            os.path.basename(dialog_paths[0].rstrip("/"))
+            if len(dialog_paths) == 1
+            else f"{len(dialog_paths)} 个文件"
+        )
+        return ResolvedResult(
+            paths=dialog_paths,
+            source="file-dialog",
+            formatted_text=formatted,
+            display_label=orig_name,
+            card_paths=dialog_paths,
+            original_paths=dialog_paths,
+        )
 
     doc_path, window_title = get_active_window_attrs(pid)
 

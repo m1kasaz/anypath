@@ -24,6 +24,7 @@ from macos.path_resolver import (
     normalize_file_uri,
     normalize_path_lines,
     parse_chat_file_card_texts,
+    resolve_ax_url_to_path,
     save_captured_image_bytes,
     save_captured_text,
     save_web_capture,
@@ -303,6 +304,34 @@ class PathResolverTests(unittest.TestCase):
                 search_roots=[(root, 1)],
             )
             self.assertEqual(hit_ellipsis, str(long_img))
+
+    def test_resolve_ax_url_to_path(self) -> None:
+        from AppKit import NSURL
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "封面 4x3.png"
+            target.write_bytes(b"png")
+            expected = target.resolve()
+            file_url = NSURL.fileURLWithPath_(str(target))
+            # Standard NSURL and file-reference NSURL (file:///.file/id=...) must both resolve cleanly
+            res_plain = resolve_ax_url_to_path(file_url)
+            self.assertIsNotNone(res_plain)
+            self.assertEqual(Path(res_plain).resolve(), expected)
+            ref_url = file_url.fileReferenceURL()
+            if ref_url is not None:
+                res_ref = resolve_ax_url_to_path(ref_url)
+                res_ref_str = resolve_ax_url_to_path(str(ref_url))
+                self.assertIsNotNone(res_ref)
+                self.assertIsNotNone(res_ref_str)
+                self.assertEqual(Path(res_ref).resolve(), expected)
+                self.assertEqual(Path(res_ref_str).resolve(), expected)
+
+            # Standard file:// string with percent-encoded Chinese/spaces
+            uri = f"file://{expected.as_posix().replace(' ', '%20')}"
+            self.assertEqual(resolve_ax_url_to_path(uri), str(expected))
+
+            # Non-existent file must return None
+            self.assertIsNone(resolve_ax_url_to_path(f"file://{tmp}/does_not_exist.png"))
 
 
 class HotkeyAndConfigTests(unittest.TestCase):
