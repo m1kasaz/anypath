@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "tag": "v0.2.0",
+  "published_at": "2026-12-25",
+  "html_url": "https://github.com/m1kasaz/anypath/releases/tag/v0.2.0",
+  "notes": "- 全局热键升级为 Carbon RegisterEventHotKey，彻底免疫 macOS Secure Input 屏蔽\n- 新增内置自动更新：启动静默检查、菜单栏一键下载校验并自动重启替换\n- 支持系统「打开/保存」文件选择框（NSOpenPanel / NSSavePanel）直接抓取路径\n- 支持 QQ / 微信已下载文件卡片悬停反查真实本地路径",
+  "assets": {
+    "arm64": {
+      "name": "AnyPath-0.2.0-arm64.dmg",
+      "url": "https://github.com/m1kasaz/anypath/releases/download/v0.2.0/AnyPath-0.2.0-arm64.dmg",
+      "size": 21768806,
+      "sha256": "60345d7534cc08ec99118c28e70b2289ae55799493f794c2de7991b873781ce0"
+    }
+  }
+}
