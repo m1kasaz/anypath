@@ -55,6 +55,7 @@ from .config import DEFAULT_HOTKEY_SPEC, AnyPathConfig, ParsedShortcut
 from .hotkey import (
     GlobalHotkeyListener,
     has_accessibility_permission,
+    is_secure_input_enabled,
     request_accessibility_permission,
 )
 from .local_bridge import LocalBridgeServer
@@ -957,6 +958,14 @@ class AnyPathMenuApp(rumps.App):
         if not self.hotkey_listener.is_active:
             self._on_open_accessibility(None)
             return
+        if is_secure_input_enabled():
+            if self.config.enable_notifications:
+                send_macos_notification(
+                    "暂时无法录制快捷键",
+                    "检测到系统安全键盘输入",
+                    "请先退出密码框，或锁屏解锁后再试",
+                )
+            return
 
         started = self.hotkey_listener.start_recording(
             on_recorded=self._handle_shortcut_recorded,
@@ -965,6 +974,8 @@ class AnyPathMenuApp(rumps.App):
             timeout_sec=15.0,
         )
         if not started:
+            if not has_accessibility_permission():
+                self._on_open_accessibility(None)
             return
         with self._lock:
             self._menu_dirty = True
