@@ -107,13 +107,13 @@
 
 | 平台 | 下载包 / 入口 | 说明 |
 | --- | --- | --- |
-| **macOS · Apple Silicon**（M1 / M2 / M3 / M4，macOS 13+） | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg)（`21 MB`） | 内置 Python 运行时，开箱即用，零依赖 |
+| **macOS · Apple Silicon**（M1 / M2 / M3 / M4，macOS 13+） | [**`AnyPath-0.2.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.2.0/AnyPath-0.2.0-arm64.dmg)（`21 MB`） | 内置 Python 运行时，开箱即用，零依赖 |
 | **macOS · Intel**（macOS 13+） | 见下方 [从源码构建](#从源码构建apple-silicon--intel) | 暂未预构建 x86_64 `.dmg`，可本地一键打包 |
 | **Windows 10 / 11**（x64） | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | 社区开发者 [@Schemingboy](https://github.com/Schemingboy) 基于 MIT 独立维护的 C# / .NET 8 / WPF 原生移植版 |
 
 **安装步骤（macOS `.dmg`）：**
 
-1. 下载并双击打开 **`AnyPath-0.1.0-arm64.dmg`**，将 **`AnyPath.app`** 拖进 `Applications` 文件夹。
+1. 下载并双击打开 **`AnyPath-0.2.0-arm64.dmg`**，将 **`AnyPath.app`** 拖进 `Applications` 文件夹。
 2. 首次打开若 macOS 提示“无法验证开发者”（开源项目未购买 Apple 公证证书），在终端执行一次即可放行：
    ```bash
    xattr -cr /Applications/AnyPath.app

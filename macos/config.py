@@ -227,6 +227,7 @@ class AnyPathConfig:
     max_history: int = 20
     quote_paths_with_spaces: bool = False
     enable_notifications: bool = True
+    auto_check_updates: bool = True
 
     def apply_shortcut(self, raw_spec: str) -> ParsedShortcut:
         """Validate and apply a new shortcut specification in place."""
@@ -257,6 +258,9 @@ class AnyPathConfig:
             enable_notifications=bool(
                 data.get("enable_notifications", defaults.enable_notifications)
             ),
+            auto_check_updates=bool(
+                data.get("auto_check_updates", defaults.auto_check_updates)
+            ),
         )
 
         if "hotkey_spec" in data and isinstance(data["hotkey_spec"], str):
@@ -286,6 +290,7 @@ class AnyPathConfig:
             "max_history": self.max_history,
             "quote_paths_with_spaces": self.quote_paths_with_spaces,
             "enable_notifications": self.enable_notifications,
+            "auto_check_updates": self.auto_check_updates,
         }
         CONFIG_FILE.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n",

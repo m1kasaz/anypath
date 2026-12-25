@@ -10,7 +10,11 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from macos.config import AnyPathConfig, parse_shortcut, shortcut_from_event
-from macos.hotkey import compute_modifier_mask
+from macos.hotkey import (
+    GlobalHotkeyListener,
+    compute_carbon_modifier_mask,
+    compute_modifier_mask,
+)
 from macos.local_bridge import LocalBridgeServer
 from macos.path_resolver import (
     AxTextItem,
@@ -342,6 +346,28 @@ class HotkeyAndConfigTests(unittest.TestCase):
         self.assertEqual(cfg.hotkey_modifiers, ["command"])
         self.assertEqual(cfg.hotkey_label, "⌘2")
         self.assertGreater(compute_modifier_mask(cfg.hotkey_modifiers), 0)
+        self.assertEqual(compute_carbon_modifier_mask(["command"]), 0x0100)
+        self.assertEqual(
+            compute_carbon_modifier_mask(["cmd", "shift", "opt", "ctrl"]),
+            0x0100 | 0x0200 | 0x0800 | 0x1000,
+        )
+
+    def test_carbon_hotkey_register_update_and_stop(self) -> None:
+        cfg = AnyPathConfig()
+        listener = GlobalHotkeyListener(config=cfg, on_local_trigger=lambda: None)
+        try:
+            ok = listener.start()
+            self.assertTrue(ok)
+            self.assertEqual(listener.backend, "carbon")
+            self.assertTrue(listener.is_active)
+
+            # Hot-update to another shortcut (Option+Shift+C -> keycode 8)
+            listener.update_shortcut(8, ["option", "shift"])
+            self.assertEqual(listener.backend, "carbon")
+            self.assertTrue(listener.is_active)
+        finally:
+            listener.stop()
+        self.assertFalse(listener.is_active)
 
     def test_parse_shortcut_variants(self) -> None:
         p1 = parse_shortcut("cmd+2")

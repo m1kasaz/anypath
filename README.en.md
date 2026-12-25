@@ -107,13 +107,13 @@ Grab the latest build from [**GitHub Releases**](https://github.com/m1kasaz/anyp
 
 | Platform | Package / Link | Notes |
 | --- | --- | --- |
-| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg) (`21 MB`) | Self-contained bundle with embedded Python runtime |
+| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.2.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.2.0/AnyPath-0.2.0-arm64.dmg) (`21 MB`) | Self-contained bundle with embedded Python runtime |
 | **macOS · Intel** (macOS 13+) | See [Build from Source](#build-from-source-apple-silicon--intel) below | Build locally in one command |
 | **Windows 10 / 11** (x64) | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | Independent native C# / .NET 8 / WPF community port by [@Schemingboy](https://github.com/Schemingboy) (MIT) |
 
 **Install steps (macOS `.dmg`):**
 
-1. Download and open **`AnyPath-0.1.0-arm64.dmg`**, then drag **`AnyPath.app`** into `Applications`.
+1. Download and open **`AnyPath-0.2.0-arm64.dmg`**, then drag **`AnyPath.app`** into `Applications`.
 2. Because this open-source app is ad-hoc signed (not Apple-notarized), clear the quarantine flag once on first launch:
    ```bash
    xattr -cr /Applications/AnyPath.app

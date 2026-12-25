@@ -107,13 +107,13 @@ Antigravity, Claude Code, Cursor, Codex 같은 AI 도구에 컨텍스트를 넘�
 
 | 플랫폼 | 패키지 / 링크 | 비고 |
 | --- | --- | --- |
-| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg) (`21 MB`) | Python 런타임 내장, 추가 설치 없이 바로 실행 |
+| **macOS · Apple Silicon** (M1–M4, macOS 13+) | [**`AnyPath-0.2.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.2.0/AnyPath-0.2.0-arm64.dmg) (`21 MB`) | Python 런타임 내장, 추가 설치 없이 바로 실행 |
 | **macOS · Intel** (macOS 13+) | 아래 [소스에서 직접 빌드](#소스에서-직접-빌드-apple-silicon--intel) 참고 | 로컬에서 한 번에 빌드 가능 |
 | **Windows 10 / 11** (x64) | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | [@Schemingboy](https://github.com/Schemingboy)님이 독립 유지보수하는 C# / .NET 8 / WPF 커뮤니티 포트 (MIT) |
 
 **설치 방법 (macOS `.dmg`):**
 
-1. **`AnyPath-0.1.0-arm64.dmg`**를 열어 **`AnyPath.app`**을 `Applications` 폴더로 드래그합니다.
+1. **`AnyPath-0.2.0-arm64.dmg`**를 열어 **`AnyPath.app`**을 `Applications` 폴더로 드래그합니다.
 2. 오픈소스 ad-hoc 서명(Apple 공증 미적용)이므로 처음 실행 시 차단되면 터미널에서 한 번만 실행해 주세요:
    ```bash
    xattr -cr /Applications/AnyPath.app

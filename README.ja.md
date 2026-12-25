@@ -107,13 +107,13 @@ Antigravity・Claude Code・Cursor・Codex などの AI ツールにコンテキ
 
 | プラットフォーム | パッケージ / リンク | 備考 |
 | --- | --- | --- |
-| **macOS · Apple Silicon**（M1–M4・macOS 13+） | [**`AnyPath-0.1.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.1.0/AnyPath-0.1.0-arm64.dmg)（`21 MB`） | Python ランタイム同梱・依存なしで即起動 |
+| **macOS · Apple Silicon**（M1–M4・macOS 13+） | [**`AnyPath-0.2.0-arm64.dmg`**](https://github.com/m1kasaz/anypath/releases/download/v0.2.0/AnyPath-0.2.0-arm64.dmg)（`21 MB`） | Python ランタイム同梱・依存なしで即起動 |
 | **macOS · Intel**（macOS 13+） | 下の [ソースからビルド](#ソースからビルドapple-silicon--intel) を参照 | ローカルで簡単にビルド可能 |
 | **Windows 10 / 11**（x64） | [**`Schemingboy/anypath-windows`**](https://github.com/Schemingboy/anypath-windows) | [@Schemingboy](https://github.com/Schemingboy) 氏による独立した C# / .NET 8 / WPF コミュニティ移植版（MIT） |
 
 **インストール手順（macOS `.dmg`）：**
 
-1. **`AnyPath-0.1.0-arm64.dmg`** を開いて **`AnyPath.app`** を `Applications` フォルダへドラッグ。
+1. **`AnyPath-0.2.0-arm64.dmg`** を開いて **`AnyPath.app`** を `Applications` フォルダへドラッグ。
 2. オープンソースの ad-hoc 署名（Apple 公証なし）のため、初回起動時にブロックされた場合はターミナルで 1 回だけ実行してください：
    ```bash
    xattr -cr /Applications/AnyPath.app

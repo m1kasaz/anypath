@@ -12,6 +12,7 @@ VENV_PYTHON="$PROJECT_DIR/.venv/bin/python"
 PYTHON_REAL="$(readlink -f "$VENV_PYTHON")"
 PYTHON_HOME="$(cd "$(dirname "$PYTHON_REAL")/.." && pwd)"
 PY_VER="$("$VENV_PYTHON" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+APP_VER="$("$VENV_PYTHON" -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
 SITE_PACKAGES="$PROJECT_DIR/.venv/lib/python${PY_VER}/site-packages"
 
 echo "==> Building ${APP_NAME}.app"
@@ -71,7 +72,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.1.0</string>
+  <string>${APP_VER}</string>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
