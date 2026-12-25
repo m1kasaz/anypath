@@ -159,7 +159,7 @@ int main(int argc, char *argv[]) {
             argc > 0 ? argv[0] : "AnyPath",
             "-c",
             "import sys, rumps, AppKit, Quartz, ApplicationServices, "
-            "macos.app, macos.path_resolver, macos.vault_store, macos.vault_web, macos.web_injector; "
+            "macos.app, macos.hotkey, macos.path_resolver, macos.updater, macos.vault_store, macos.vault_web, macos.web_injector; "
             "print('ANYPATH_BUNDLE_OK', sys.prefix)"
         };
         status = PyConfig_SetBytesArgv(&config, 3, py_argv);

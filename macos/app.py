@@ -16,6 +16,11 @@ from typing import Any
 import objc
 import rumps
 from AppKit import (
+    NSAlert,
+    NSAlertFirstButtonReturn,
+    NSAlertSecondButtonReturn,
+    NSAlertStyleInformational,
+    NSAlertStyleWarning,
     NSApplication,
     NSAttributedString,
     NSBezierPath,
@@ -66,6 +71,15 @@ from .path_resolver import (
     resolve_local_paths,
     save_web_capture,
     set_clipboard_plain_text,
+)
+from .updater import (
+    RELEASES_LATEST_URL,
+    UpdateCheckResult,
+    UpdateInfo,
+    check_for_updates,
+    get_current_version,
+    is_standalone_bundle,
+    prepare_and_launch_inplace_update,
 )
 from .vault_store import (
     CAPTURE_DIR,
@@ -564,6 +578,19 @@ class AnyPathMenuApp(rumps.App):
         self._lock = threading.Lock()
         self._capture_busy_lock = threading.Lock()
 
+        # Auto-updater state
+        self._app_version = get_current_version()
+        self._available_update: UpdateInfo | None = None
+        self._notified_update_tag = ""
+        self._checking_update = False
+        self._updating = False
+        self._next_update_check_ts = (
+            time.monotonic() + 6.0 if self.config.auto_check_updates else 0.0
+        )
+        self._pending_update_dialog: UpdateCheckResult | None = None
+        self._pending_update_error: str | None = None
+        self._pending_quit_for_update = False
+
         icon_path = str(MENUBAR_ICON) if MENUBAR_ICON.exists() else None
         super().__init__(
             name="AnyPath",
@@ -620,6 +647,26 @@ class AnyPathMenuApp(rumps.App):
             self._pending_flash = False
             dirty = self._menu_dirty
             self._menu_dirty = False
+            pending_dialog = self._pending_update_dialog
+            self._pending_update_dialog = None
+            pending_upd_err = self._pending_update_error
+            self._pending_update_error = None
+            quit_for_update = self._pending_quit_for_update
+            self._pending_quit_for_update = False
+
+        if quit_for_update:
+            self._on_quit(None)
+            return
+
+        if (
+            self.config.auto_check_updates
+            and self._next_update_check_ts > 0
+            and time.monotonic() >= self._next_update_check_ts
+            and not self._checking_update
+            and not self._updating
+        ):
+            self._next_update_check_ts = time.monotonic() + 24 * 3600.0
+            self._trigger_update_check(manual=False)
 
         # Sync if the Web UI deleted/cleared items in history.json
         cur_mtime = self._get_history_mtime()
@@ -664,6 +711,11 @@ class AnyPathMenuApp(rumps.App):
         if dirty:
             self._rebuild_menu()
 
+        if pending_dialog is not None:
+            self._show_update_check_dialog(pending_dialog)
+        if pending_upd_err is not None:
+            self._show_update_error_dialog(pending_upd_err)
+
     def _rebuild_menu(self) -> None:
         with self._lock:
             entries = list(self.history)[:MAX_VISIBLE_HISTORY]
@@ -681,7 +733,7 @@ class AnyPathMenuApp(rumps.App):
             )
         elif self.hotkey_listener.is_active:
             self.menu.add(
-                rumps.MenuItem(f"AnyPath  ·  {self.config.hotkey_label}")
+                rumps.MenuItem(f"AnyPath v{self._app_version}  ·  {self.config.hotkey_label}")
             )
         else:
             self.menu.add(
@@ -689,6 +741,22 @@ class AnyPathMenuApp(rumps.App):
                     "需要辅助功能权限…",
                     symbol="hand.raised",
                     callback=self._on_open_accessibility,
+                )
+            )
+
+        if self._updating:
+            self.menu.add(
+                _make_styled_menu_item(
+                    "正在下载并校验更新…",
+                    symbol="arrow.down.circle",
+                )
+            )
+        elif self._available_update is not None:
+            self.menu.add(
+                _make_styled_menu_item(
+                    f"更新可用：v{self._available_update.latest_version}…",
+                    symbol="arrow.down.circle",
+                    callback=self._on_show_available_update,
                 )
             )
 
@@ -758,6 +826,22 @@ class AnyPathMenuApp(rumps.App):
         )
         login_item.state = int(LAUNCH_AGENT_PLIST.exists())
         settings_menu.add(login_item)
+
+        auto_upd_item = _make_styled_menu_item(
+            "自动检查更新",
+            symbol="arrow.down.circle",
+            callback=self._on_toggle_auto_check_updates,
+        )
+        auto_upd_item.state = int(self.config.auto_check_updates)
+        settings_menu.add(auto_upd_item)
+
+        settings_menu.add(
+            _make_styled_menu_item(
+                "正在检查更新…" if self._checking_update else "检查更新…",
+                symbol="arrow.triangle.2.circlepath",
+                callback=self._on_manual_check_updates,
+            )
+        )
 
         settings_menu.add(None)
         settings_menu.add(
@@ -1041,6 +1125,171 @@ class AnyPathMenuApp(rumps.App):
         with LAUNCH_AGENT_PLIST.open("wb") as f:
             plistlib.dump(plist_data, f)
         sender.state = 1
+
+    def _on_toggle_auto_check_updates(self, sender) -> None:
+        self.config.auto_check_updates = not self.config.auto_check_updates
+        self.config.save()
+        sender.state = int(self.config.auto_check_updates)
+        self._next_update_check_ts = (
+            time.monotonic() + 24 * 3600.0 if self.config.auto_check_updates else 0.0
+        )
+
+    def _on_manual_check_updates(self, _sender) -> None:
+        if self._updating:
+            return
+        self._trigger_update_check(manual=True)
+
+    def _on_show_available_update(self, _sender) -> None:
+        with self._lock:
+            info = self._available_update
+        if info is None:
+            return
+        self._show_update_check_dialog(
+            UpdateCheckResult(
+                status="update_available",
+                current_version=self._app_version,
+                update=info,
+            )
+        )
+
+    def _trigger_update_check(self, manual: bool) -> None:
+        if self._checking_update:
+            return
+        self._checking_update = True
+        with self._lock:
+            self._menu_dirty = True
+
+        def _worker() -> None:
+            try:
+                res = check_for_updates(current_version=self._app_version)
+                with self._lock:
+                    if res.status == "update_available" and res.update is not None:
+                        self._available_update = res.update
+                        self._menu_dirty = True
+                        if not manual and res.update.tag_name != self._notified_update_tag:
+                            self._notified_update_tag = res.update.tag_name
+                            if self.config.enable_notifications:
+                                send_macos_notification(
+                                    f"发现 AnyPath 新版本 {res.update.tag_name}",
+                                    f"当前 v{self._app_version}",
+                                    "打开顶部菜单栏点击「更新可用」即可升级",
+                                )
+                    elif res.status == "up_to_date":
+                        self._available_update = None
+                        self._menu_dirty = True
+                    if manual:
+                        self._pending_update_dialog = res
+            finally:
+                self._checking_update = False
+                with self._lock:
+                    self._menu_dirty = True
+
+        threading.Thread(target=_worker, name="AnyPathUpdateCheck", daemon=True).start()
+
+    def _show_update_check_dialog(self, res: UpdateCheckResult) -> None:
+        app = NSApplication.sharedApplication()
+        if app is not None:
+            app.activateIgnoringOtherApps_(True)
+
+        alert = NSAlert.alloc().init()
+        if res.status == "up_to_date":
+            alert.setAlertStyle_(NSAlertStyleInformational)
+            alert.setMessageText_("当前已是最新版本")
+            alert.setInformativeText_(f"AnyPath v{res.current_version} 已是最新发行版。")
+            alert.addButtonWithTitle_("好")
+            alert.runModal()
+            return
+
+        if res.status != "update_available" or res.update is None:
+            alert.setAlertStyle_(NSAlertStyleWarning)
+            alert.setMessageText_("检查更新失败")
+            alert.setInformativeText_(res.error or "请检查网络连接后重试。")
+            alert.addButtonWithTitle_("前往 Releases")
+            alert.addButtonWithTitle_("关闭")
+            if alert.runModal() == NSAlertFirstButtonReturn:
+                subprocess.Popen(["open", RELEASES_LATEST_URL])
+            return
+
+        info = res.update
+        can_inplace = is_standalone_bundle() and bool(info.asset_url)
+        alert.setAlertStyle_(NSAlertStyleInformational)
+        alert.setMessageText_(f"发现新版本 AnyPath {info.tag_name}")
+
+        notes_preview = (info.release_notes or "").strip()
+        if len(notes_preview) > 420:
+            notes_preview = notes_preview[:417] + "..."
+        lines = [f"当前版本：v{info.current_version}  →  最新版本：{info.tag_name}"]
+        if info.asset_size > 0:
+            lines.append(f"安装包大小：{info.asset_size / (1024 * 1024):.1f} MB")
+        if notes_preview:
+            lines.append("")
+            lines.append(notes_preview)
+        if not can_inplace:
+            lines.append("")
+            if not is_standalone_bundle():
+                lines.append("当前为源码开发版，可在仓库执行 git pull && ./build_app.sh 更新。")
+            else:
+                lines.append("当前芯片架构暂无预构建 .dmg，请前往 Releases 查看源码构建方式。")
+        alert.setInformativeText_("\n".join(lines))
+
+        if can_inplace:
+            alert.addButtonWithTitle_("立即更新并重启")
+            alert.addButtonWithTitle_("前往 Releases")
+            alert.addButtonWithTitle_("稍后")
+            choice = alert.runModal()
+            if choice == NSAlertFirstButtonReturn:
+                self._start_inplace_update(info)
+            elif choice == NSAlertSecondButtonReturn:
+                subprocess.Popen(["open", info.html_url or RELEASES_LATEST_URL])
+        else:
+            alert.addButtonWithTitle_("前往 Releases")
+            alert.addButtonWithTitle_("稍后")
+            if alert.runModal() == NSAlertFirstButtonReturn:
+                subprocess.Popen(["open", info.html_url or RELEASES_LATEST_URL])
+
+    def _start_inplace_update(self, info: UpdateInfo) -> None:
+        if self._updating:
+            return
+        self._updating = True
+        with self._lock:
+            self._menu_dirty = True
+        if self.config.enable_notifications:
+            send_macos_notification(
+                f"正在更新到 {info.tag_name}",
+                "下载并校验安装包中…",
+                "完成后将自动重启 AnyPath",
+            )
+
+        def _worker() -> None:
+            try:
+                prepare_and_launch_inplace_update(info)
+                with self._lock:
+                    self._pending_quit_for_update = True
+            except Exception as exc:
+                self._updating = False
+                with self._lock:
+                    self._menu_dirty = True
+                    self._pending_update_error = str(exc)
+
+        threading.Thread(target=_worker, name="AnyPathInplaceUpdate", daemon=True).start()
+
+    def _show_update_error_dialog(self, message: str) -> None:
+        app = NSApplication.sharedApplication()
+        if app is not None:
+            app.activateIgnoringOtherApps_(True)
+        alert = NSAlert.alloc().init()
+        alert.setAlertStyle_(NSAlertStyleWarning)
+        alert.setMessageText_("自动更新未完成")
+        alert.setInformativeText_(f"{message}\n\n也可以前往 GitHub Releases 手动下载最新安装包。")
+        alert.addButtonWithTitle_("前往 Releases")
+        alert.addButtonWithTitle_("关闭")
+        if alert.runModal() == NSAlertFirstButtonReturn:
+            url = (
+                self._available_update.html_url
+                if self._available_update is not None and self._available_update.html_url
+                else RELEASES_LATEST_URL
+            )
+            subprocess.Popen(["open", url])
 
     def _on_open_vault_ui(self, _sender) -> None:
         url = f"http://{self.config.bridge_host}:{self.config.bridge_port}/"
